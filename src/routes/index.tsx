@@ -6,6 +6,7 @@ import { Starfield } from "@/components/starfield";
 import { internalAuthAlias, isValidPassword, isValidUsername, normalizeUsername } from "@/lib/auth";
 import { supabase } from "@/lib/supabase";
 import { useTheme } from "@/lib/theme-context";
+import { visiblePublicRooms } from "@/lib/room-access";
 
 export const Route = createFileRoute("/")({ component: OrbitChat });
 
@@ -79,7 +80,7 @@ function OrbitChat() {
       }
       setProfile((profileData ?? null) as Profile | null);
       const memberIds = new Set((membershipData ?? []).map((row: { room_id: string }) => row.room_id));
-      const availableRooms = ((roomData ?? []) as Room[]).filter((room) => room.is_global || memberIds.has(room.id));
+      const availableRooms = visiblePublicRooms((roomData ?? []) as Room[], memberIds);
       setRooms(availableRooms);
       setActiveRoom((current) => availableRooms.find((room) => room.id === current?.id) ?? availableRooms[0] ?? null);
       setBooting(false);
@@ -221,7 +222,7 @@ function OrbitChat() {
       return;
     }
     setReported((current) => new Set(current).add(message.id));
-    setNotice("Report sent to the moderation queue.");
+    setNotice("Report recorded. Review tools are still being completed.");
   }
 
   if (booting) {
@@ -351,7 +352,7 @@ function OrbitChat() {
                   <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1"><span className="text-sm font-semibold">{message.author_label || "Member"}</span><time className="muted text-[11px]" dateTime={message.created_at}>{new Date(message.created_at).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}</time>{message.is_pinned && <span className="rounded-full border border-[var(--border)] px-2 py-0.5 text-[10px] text-[var(--primary)]">Pinned</span>}</div>
                   <p className="mt-1 whitespace-pre-wrap break-words text-sm leading-relaxed">{message.body}</p>
                 </div>
-                <button onClick={() => void reportMessage(message)} disabled={reported.has(message.id)} className="focus-ring muted h-8 shrink-0 rounded-lg p-2 opacity-0 transition hover:bg-rose-400/10 hover:text-rose-200 group-hover:opacity-100 focus:opacity-100 disabled:opacity-50" title="Report message" aria-label="Report message"><Flag size={14} /></button>
+                <button onClick={() => void reportMessage(message)} disabled={reported.has(message.id)} className="focus-ring muted h-8 shrink-0 rounded-lg p-2 opacity-60 transition hover:bg-rose-400/10 hover:text-rose-200 md:opacity-0 md:group-hover:opacity-100 md:focus:opacity-100 disabled:opacity-50" title="Report message" aria-label="Report message"><Flag size={14} /></button>
               </article>
             ))}
             <div ref={endRef} />
