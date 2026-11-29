@@ -1,6 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
-import { Hash, LogOut, Menu, Moon, Radio, Send, Shield, Sun, X, Flag, Orbit as OrbitIcon } from "lucide-react";
+import { Hash, LogOut, Menu, Moon, Radio, Send, Shield, Sun, X, Flag, Orbit as OrbitIcon, Save } from "lucide-react";
 import type { Session } from "@supabase/supabase-js";
 import { Starfield } from "@/components/starfield";
 import { internalAuthAlias, isValidPassword, isValidUsername, normalizeUsername } from "@/lib/auth";
@@ -29,6 +29,8 @@ function OrbitChat() {
   const [mobileNav, setMobileNav] = useState(false);
   const [sending, setSending] = useState(false);
   const [reported, setReported] = useState<Set<string>>(() => new Set());
+  const [profileOpen, setProfileOpen] = useState(false);
+  const [displayNameDraft, setDisplayNameDraft] = useState("");
   const endRef = useRef<HTMLDivElement>(null);
   const { theme, toggleTheme } = useTheme();
 
@@ -201,6 +203,29 @@ function OrbitChat() {
     setSending(false);
   }
 
+  async function saveProfile(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!session || !profile) return;
+    const displayName = displayNameDraft.trim();
+    if (!displayName || displayName.length > 48) {
+      setError("Display name must be 1–48 characters.");
+      return;
+    }
+    const { data, error: updateError } = await supabase
+      .from("profiles")
+      .update({ display_name: displayName })
+      .eq("id", session.user.id)
+      .select("id,username,display_name")
+      .single();
+    if (updateError) {
+      setError("Your profile could not be saved.");
+      return;
+    }
+    setProfile(data as Profile);
+    setProfileOpen(false);
+    setNotice("Profile updated.");
+  }
+
   function onComposerKeyDown(event: KeyboardEvent<HTMLTextAreaElement>) {
     if (event.key === "Enter" && !event.shiftKey) {
       event.preventDefault();
@@ -323,7 +348,7 @@ function OrbitChat() {
           </div>
           <div className="flex gap-2">
             <button onClick={toggleTheme} className="focus-ring muted flex flex-1 items-center justify-center gap-2 rounded-xl border border-[var(--border)] px-3 py-2 text-xs hover:text-[var(--foreground)]">{theme === "midnight-blue" ? <Moon size={14} /> : <Sun size={14} />} {theme === "midnight-blue" ? "Midnight Blue" : "Midnight Pink"}</button>
-            <button onClick={() => setNotice("Profile settings are being prepared.")} className="focus-ring muted rounded-xl border border-[var(--border)] px-3 py-2 text-xs hover:text-[var(--foreground)]">Profile</button>
+            <button onClick={() => { setDisplayNameDraft(profile?.display_name ?? ""); setProfileOpen(true); }} className="focus-ring muted rounded-xl border border-[var(--border)] px-3 py-2 text-xs hover:text-[var(--foreground)]">Profile</button>
           </div>
         </div>
       </aside>
@@ -371,6 +396,21 @@ function OrbitChat() {
           </div>
         </div>
       </main>
+      {profileOpen && (
+        <div className="fixed inset-0 z-40 grid place-items-center bg-black/65 p-4">
+          <section role="dialog" aria-modal="true" aria-labelledby="profile-title" className="glass w-full max-w-md rounded-2xl p-6 shadow-2xl">
+            <div className="mb-5 flex items-center justify-between">
+              <div><h2 id="profile-title" className="text-lg font-semibold">Profile settings</h2><p className="muted mt-1 text-xs">Change the name shown in public rooms.</p></div>
+              <button type="button" onClick={() => setProfileOpen(false)} className="focus-ring rounded-lg p-2 hover:bg-[var(--surface-hover)]" aria-label="Close profile settings"><X size={17} /></button>
+            </div>
+            <form onSubmit={saveProfile} className="space-y-4">
+              <label className="block space-y-1.5 text-sm"><span className="muted">Display name</span><input value={displayNameDraft} onChange={(event) => setDisplayNameDraft(event.target.value)} required maxLength={48} className="focus-ring w-full rounded-xl border border-[var(--border)] bg-black/15 px-4 py-3" /></label>
+              <p className="muted text-xs">Username: @{profile?.username}. Username changes are not available in this build.</p>
+              <div className="flex justify-end gap-2"><button type="button" onClick={() => setProfileOpen(false)} className="focus-ring rounded-xl border border-[var(--border)] px-4 py-2 text-sm">Cancel</button><button type="submit" className="focus-ring flex items-center gap-2 rounded-xl bg-[var(--primary-strong)] px-4 py-2 text-sm font-medium text-white"><Save size={15} /> Save</button></div>
+            </form>
+          </section>
+        </div>
+      )}
     </div>
   );
 }
