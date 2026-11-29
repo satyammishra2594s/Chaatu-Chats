@@ -57,7 +57,7 @@ function AdminPage() {
         {!checking && !authorized && <p role="alert" className="mt-6 rounded-xl border border-rose-400/30 bg-rose-400/10 p-4 text-sm text-rose-100">{error || "Access denied."}</p>}
         {authorized && (
           <>
-            <p className="muted mt-2 text-sm">Privileged access is checked by Supabase on every request.</p>
+            <p className="muted mt-2 text-sm">Supabase checks the Super Admin role before the audit data is shown.</p>
             <div className="mt-8 rounded-2xl border border-amber-300/20 bg-amber-300/5 p-5">
               <h2 className="font-medium text-amber-100">Moderation controls are not ready</h2>
               <p className="muted mt-2 text-sm leading-relaxed">This repository currently exposes the audit log only. Report review, account actions, room changes, and the one-time owner bootstrap still need server-side handlers and matching RLS policies. No client-side role changes are offered here.</p>
